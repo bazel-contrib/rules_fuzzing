@@ -133,6 +133,11 @@ instrum_defaults = struct(
     ubsan_clang = _make_opts(
         copts = [
             "-fsanitize=undefined",
+            # The checks enabled by -fsanitize=undefined are recoverable by
+            # default, so a finding is only printed on stderr and the fuzz
+            # target keeps running. The fuzzing engines derive findings from
+            # process death, so the run would be reported as successful.
+            "-fno-sanitize-recover=all",
         ],
         linkopts = [
             "-fsanitize=undefined",
@@ -146,6 +151,7 @@ instrum_defaults = struct(
     ubsan_gcc = _make_opts(
         copts = [
             "-fsanitize=undefined",
+            "-fno-sanitize-recover=all",
         ],
         linkopts = [
             "-fsanitize=undefined",
