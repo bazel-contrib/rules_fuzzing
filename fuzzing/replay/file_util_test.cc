@@ -16,6 +16,7 @@
 
 #include <sys/stat.h>
 #include <sys/types.h>
+#include <unistd.h>
 
 #include <cstdlib>
 #include <functional>
@@ -111,6 +112,63 @@ TEST(YieldFilesTest, YieldsHiddenFilesAndDirs) {
       YieldFiles(root_dir, CollectPathsCallback(&collected_paths));
   EXPECT_TRUE(status.ok());
   EXPECT_THAT(collected_paths, testing::SizeIs(2));
+}
+
+TEST(YieldFilesTest, DoesNotTraverseSymlinkedDirs) {
+  const std::string root_dir =
+      absl::StrCat(getenv("TEST_TMPDIR"), "/symlinked-dir-root");
+  ASSERT_EQ(mkdir(root_dir.c_str(), 0755), 0);
+  const std::string outside_dir =
+      absl::StrCat(getenv("TEST_TMPDIR"), "/symlinked-dir-outside");
+  ASSERT_EQ(mkdir(outside_dir.c_str(), 0755), 0);
+  ASSERT_TRUE(SetFileContents(absl::StrCat(outside_dir, "/b"), "bar").ok());
+  ASSERT_TRUE(SetFileContents(absl::StrCat(root_dir, "/a"), "foo").ok());
+  const std::string dir_link = absl::StrCat(root_dir, "/dir-link");
+  ASSERT_EQ(symlink(outside_dir.c_str(), dir_link.c_str()), 0);
+
+  std::vector<std::string> collected_paths;
+  const absl::Status status =
+      YieldFiles(root_dir, CollectPathsCallback(&collected_paths));
+  EXPECT_TRUE(status.ok());
+  EXPECT_THAT(collected_paths, testing::UnorderedElementsAre(
+                                   absl::StrCat(root_dir, "/a"), dir_link));
+}
+
+TEST(YieldFilesTest, TerminatesOnSymlinkCycle) {
+  const std::string root_dir =
+      absl::StrCat(getenv("TEST_TMPDIR"), "/symlink-cycle-root");
+  ASSERT_EQ(mkdir(root_dir.c_str(), 0755), 0);
+  ASSERT_TRUE(SetFileContents(absl::StrCat(root_dir, "/a"), "foo").ok());
+  const std::string cycle_link = absl::StrCat(root_dir, "/cycle-link");
+  ASSERT_EQ(symlink(root_dir.c_str(), cycle_link.c_str()), 0);
+
+  std::vector<std::string> collected_paths;
+  const absl::Status status =
+      YieldFiles(root_dir, CollectPathsCallback(&collected_paths));
+  EXPECT_TRUE(status.ok());
+  EXPECT_THAT(collected_paths, testing::UnorderedElementsAre(
+                                   absl::StrCat(root_dir, "/a"), cycle_link));
+}
+
+TEST(YieldFilesTest, YieldsSymlinkedFiles) {
+  const std::string root_dir =
+      absl::StrCat(getenv("TEST_TMPDIR"), "/symlinked-file-root");
+  ASSERT_EQ(mkdir(root_dir.c_str(), 0755), 0);
+  const std::string target = absl::StrCat(getenv("TEST_TMPDIR"), "/target");
+  ASSERT_TRUE(SetFileContents(target, "foo").ok());
+  const std::string file_link = absl::StrCat(root_dir, "/file-link");
+  ASSERT_EQ(symlink(target.c_str(), file_link.c_str()), 0);
+
+  std::vector<std::string> collected_paths;
+  std::vector<bool> is_regular;
+  const absl::Status status = YieldFiles(
+      root_dir, [&](absl::string_view path, const struct stat& file_stat) {
+        collected_paths.push_back(std::string(path));
+        is_regular.push_back(S_ISREG(file_stat.st_mode));
+      });
+  EXPECT_TRUE(status.ok());
+  EXPECT_THAT(collected_paths, testing::ElementsAre(file_link));
+  EXPECT_THAT(is_regular, testing::ElementsAre(true));
 }
 
 }  // namespace
