@@ -28,6 +28,11 @@ if (( FUZZER_IS_REGRESSION )); then
     # Make the output more suitable for debugging.
     command_line+=("--verbose")
     command_line+=("--keep_output")
+    # Honggfuzz saves a crash and still returns EXIT_SUCCESS unless both of
+    # these are given, so without them the regression test passes over a
+    # seed corpus that crashed the target.
+    command_line+=("--exit_upon_crash")
+    command_line+=("--exit_code_upon_crash=1")
 fi
 
 command_line+=("--crashdir=${FUZZER_ARTIFACTS_DIR}")
