@@ -68,7 +68,8 @@ def _oss_fuzz_package_impl(ctx):
         inputs = archive_inputs,
         command = """
             set -e
-            declare -r STAGING_DIR="$(mktemp --directory -t oss-fuzz-pkg.XXXXXXXXXX)"
+            STAGING_DIR="$(mktemp --directory -t oss-fuzz-pkg.XXXXXXXXXX)"
+            declare -r STAGING_DIR
             function cleanup() {{
                 rm -rf "$STAGING_DIR"
             }}
