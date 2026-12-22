@@ -315,6 +315,9 @@ def java_fuzz_test(
         name = metadata_binary_name,
         create_executable = False,
         deploy_manifest_lines = [target_class_manifest_line],
+        # Build info is not useful here and would make the deploy jar, and thus
+        # the regression test, depend on the volatile workspace status.
+        stamp = 0,
         tags = (tags or []) + ["manual"],
         target_compatible_with = target_compatible_with,
     )
@@ -341,6 +344,9 @@ def java_fuzz_test(
         # Improves performance of Jazzer's native compare instrumentation.
         "-XX:+CriticalJNINatives",
     ] + binary_kwargs["jvm_flags"]
+
+    # Don't stamp the fuzz test binary unless explicitly requested.
+    binary_kwargs.setdefault("stamp", 0)
 
     java_binary(
         name = raw_target_name,
