@@ -16,7 +16,7 @@
 # engine. The launch configuration is supplied by the launcher script through
 # environment variables.
 
-command_line=("$(realpath "${FUZZER_BINARY}")")
+command_line=("$("${FUZZER_COREUTILS}" realpath "${FUZZER_BINARY}")")
 
 # libFuzzer flags (compatible with Jazzer).
 

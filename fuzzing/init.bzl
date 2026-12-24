@@ -14,6 +14,7 @@
 
 """Dependency initialization utilities."""
 
+load("@bazel_lib//lib:repositories.bzl", "bazel_lib_dependencies", "register_coreutils_toolchains")
 load("@bazel_skylib//:workspace.bzl", "bazel_skylib_workspace")
 load("@rules_python//python:pip.bzl", "pip_parse")
 
@@ -24,3 +25,5 @@ def rules_fuzzing_init():
         requirements_lock = "@rules_fuzzing//fuzzing:requirements.txt",
     )
     bazel_skylib_workspace()
+    bazel_lib_dependencies()
+    register_coreutils_toolchains()
