@@ -31,6 +31,10 @@ namespace fuzzing {
 // traversed successfully, or an error status if some parts could not be
 // traversed. If `path` refers to a file, the callback will be called once and
 // the function returns OK.
+//
+// Symbolic links found during the traversal are reported to the callback but
+// are not traversed, so the files visited always stay in the tree rooted at
+// `path`. A symbolic link given as `path` itself is still resolved.
 absl::Status YieldFiles(
     absl::string_view path,
     absl::FunctionRef<void(absl::string_view, const struct stat&)> callback);

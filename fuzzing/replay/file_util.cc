@@ -58,7 +58,28 @@ absl::Status TraverseDirectory(
       continue;
     }
     const std::string entry_path = absl::StrCat(path, "/", entry_name);
-    status.Update(YieldFiles(entry_path, callback));
+
+    // Stat the entry without following symbolic links. A link is passed to the
+    // callback, but is never traversed: a link to a directory would take the
+    // traversal outside the tree rooted at `path`, and a link cycle would keep
+    // it going until the path length limit is reached.
+    struct stat entry_stat;
+    if (lstat(entry_path.c_str(), &entry_stat) < 0) {
+      status.Update(
+          ErrnoStatus(absl::StrCat("could not stat ", entry_path), errno));
+      continue;
+    }
+    if (S_ISDIR(entry_stat.st_mode)) {
+      status.Update(TraverseDirectory(entry_path, callback));
+      continue;
+    }
+    if (S_ISLNK(entry_stat.st_mode) &&
+        stat(entry_path.c_str(), &entry_stat) < 0) {
+      status.Update(
+          ErrnoStatus(absl::StrCat("could not stat ", entry_path), errno));
+      continue;
+    }
+    callback(entry_path, entry_stat);
   }
   closedir(dir);
   return status;
