@@ -16,11 +16,14 @@
 
 load("//fuzzing/private:binary.bzl", "FuzzingBinaryInfo")
 
+_COREUTILS_TOOLCHAIN = "@bazel_lib//lib:coreutils_toolchain_type"
+
 def _fuzzing_launcher_script(ctx):
     binary_info = ctx.attr.binary[FuzzingBinaryInfo]
     script = ctx.actions.declare_file(ctx.label.name)
 
     script_template = """#!/usr/bin/env bash
+export FUZZER_COREUTILS='{coreutils}'
 {environment}
 echo "Launching {binary_path} as a {engine_name} fuzz test..."
 RUNFILES_DIR="$0.runfiles" \
@@ -32,6 +35,7 @@ exec "{launcher}" \
     "$@"
 """
     script_content = script_template.format(
+        coreutils = ctx.toolchains[_COREUTILS_TOOLCHAIN].coreutils_info.bin.short_path,
         environment = "\n".join([
             "export %s='%s'" % (var, file.short_path)
             for var, file in binary_info.engine_info.launcher_environment.items()
@@ -50,7 +54,7 @@ def _fuzzing_launcher_impl(ctx):
     script = _fuzzing_launcher_script(ctx)
 
     binary_info = ctx.attr.binary[FuzzingBinaryInfo]
-    runfiles = ctx.runfiles()
+    runfiles = ctx.runfiles(files = [ctx.toolchains[_COREUTILS_TOOLCHAIN].coreutils_info.bin])
     runfiles = runfiles.merge(binary_info.engine_info.launcher_runfiles)
     runfiles = runfiles.merge(ctx.attr._launcher[DefaultInfo].default_runfiles)
     runfiles = runfiles.merge(ctx.attr.binary[DefaultInfo].default_runfiles)
@@ -77,6 +81,7 @@ Rule for creating a script to run the fuzzing test.
         ),
     },
     executable = True,
+    toolchains = [_COREUTILS_TOOLCHAIN],
 )
 
 def _fuzzing_corpus_impl(ctx):

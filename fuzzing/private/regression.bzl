@@ -16,10 +16,14 @@
 
 load("//fuzzing/private:binary.bzl", "FuzzingBinaryInfo")
 
+_COREUTILS_TOOLCHAIN = "@bazel_lib//lib:coreutils_toolchain_type"
+
 def _fuzzing_regression_test_impl(ctx):
     binary_info = ctx.attr.binary[FuzzingBinaryInfo]
+    coreutils = ctx.toolchains[_COREUTILS_TOOLCHAIN].coreutils_info.bin
     script = ctx.actions.declare_file(ctx.label.name)
     script_template = """#!/usr/bin/env bash
+export FUZZER_COREUTILS='{coreutils}'
 export FUZZER_OUTPUT_CORPUS_DIR="$TEST_TMPDIR/corpus"
 export FUZZER_ARTIFACTS_DIR="$TEST_TMPDIR/artifacts"
 export FUZZER_BINARY='{fuzzer_binary}'
@@ -33,6 +37,7 @@ mkdir -p "$FUZZER_ARTIFACTS_DIR"
 exec '{engine_launcher}'
 """
     script_content = script_template.format(
+        coreutils = coreutils.short_path,
         fuzzer_binary = ctx.executable.binary.short_path,
         seed_corpus_dir = binary_info.corpus_dir.short_path,
         engine_launcher_environment = "\n".join([
@@ -43,7 +48,7 @@ exec '{engine_launcher}'
     )
     ctx.actions.write(script, script_content, is_executable = True)
 
-    runfiles = ctx.runfiles()
+    runfiles = ctx.runfiles(files = [coreutils])
     runfiles = runfiles.merge(ctx.attr.binary[DefaultInfo].default_runfiles)
     runfiles = runfiles.merge(binary_info.engine_info.launcher_runfiles)
 
@@ -88,4 +93,5 @@ Executes a fuzz test on its seed corpus.
         ),
     },
     test = True,
+    toolchains = [_COREUTILS_TOOLCHAIN],
 )

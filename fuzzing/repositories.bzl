@@ -47,6 +47,13 @@ def rules_fuzzing_dependencies(oss_fuzz = True, honggfuzz = True, jazzer = True,
         )
         maybe(
             http_archive,
+            name = "bazel_lib",
+            integrity = "sha256-x6E/bHbQYVqnQ2ECJ83KNXXuqqGUmgPPVLQPuvGM2KM=",
+            strip_prefix = "bazel-lib-3.9.0",
+            url = "https://github.com/bazel-contrib/bazel-lib/releases/download/v3.9.0/bazel-lib-v3.9.0.tar.gz",
+        )
+        maybe(
+            http_archive,
             name = "bazel_skylib",
             sha256 = "cd55a062e763b9349921f0f5db8c3933288dc8ba4f76dd9416aac68acee3cb94",
             urls = [
