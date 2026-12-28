@@ -43,6 +43,7 @@ class DictValidatorTest(unittest.TestCase):
 
     def test_invalid_escaped_words(self):
         self.assertFalse(validate_line('"\\A"'))
+        self.assertFalse(validate_line('"\\X41"'))
 
     def test_unfinished_escape(self):
         self.assertFalse(validate_line('"\\"'))

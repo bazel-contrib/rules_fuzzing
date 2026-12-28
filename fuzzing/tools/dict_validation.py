@@ -28,12 +28,12 @@ _DICTIONARY_LINE_RE = re.compile(
          \\(      # ...or an escape sequence...
             [\\\"]  # ...consisting of either `\` or `"`...
            |
-            x[0-9a-f]{2}  # ...or a hexa number, e.g. '\x0f'
+            x[0-9a-fA-F]{2}  # ...or a hexa number, e.g. '\x0f'
            )
         )+
         "
         \s*  # Skip any space after the entry.''',
-    flags=re.IGNORECASE | re.VERBOSE)
+    flags=re.VERBOSE)
 
 def validate_line(line):
     """Validates a single line in the fuzzing dictionary entry.
