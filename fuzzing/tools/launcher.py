@@ -26,6 +26,7 @@ the fuzzer executable.
 
 import os
 import shutil
+import stat
 import sys
 
 from absl import app
@@ -70,6 +71,28 @@ flags.mark_flag_as_required("engine_launcher")
 flags.mark_flag_as_required("binary_path")
 
 
+def make_private_dir(path):
+    """Creates `path` as a private directory, if needed, and validates it.
+
+    The output root defaults to a fixed location under the world-writable
+    `/tmp`, so a directory (or a symlink) that already exists there may have
+    been planted by another user. Refuse to write the corpus and the crash
+    artifacts into a directory that is not exclusively ours.
+    """
+    os.makedirs(path, mode=0o700, exist_ok=True)
+    path_stat = os.lstat(path)
+    if not stat.S_ISDIR(path_stat.st_mode):
+        problem = "not a directory"
+    elif path_stat.st_uid != os.geteuid():
+        problem = "owned by another user"
+    elif path_stat.st_mode & (stat.S_IWGRP | stat.S_IWOTH):
+        problem = "writable by other users"
+    else:
+        return
+    sys.exit("ERROR: refusing to use %s: %s. Pass --fuzzing_output_root to "
+             "select a different output directory." % (path, problem))
+
+
 def main(argv):
     # TODO(sbucur): Obtain a target-specific path here.
     target_output_root = os.path.join(FLAGS.fuzzing_output_root)
@@ -81,16 +104,16 @@ def main(argv):
             shutil.rmtree(target_output_root)
         except FileNotFoundError:
             pass
-    os.makedirs(target_output_root, exist_ok=True)
+    make_private_dir(target_output_root)
 
     corpus_output_path = os.path.join(target_output_root, 'corpus')
     print('Writing new corpus elements at: %s' % corpus_output_path,
           file=sys.stderr)
-    os.makedirs(corpus_output_path, exist_ok=True)
+    make_private_dir(corpus_output_path)
 
     artifacts_output_path = os.path.join(target_output_root, 'artifacts')
     print('Writing new artifacts at: %s' % artifacts_output_path)
-    os.makedirs(artifacts_output_path, exist_ok=True)
+    make_private_dir(artifacts_output_path)
 
     os.environ["FUZZER_BINARY"] = FLAGS.binary_path
     os.environ["FUZZER_TIMEOUT_SECS"] = str(FLAGS.timeout_secs)
