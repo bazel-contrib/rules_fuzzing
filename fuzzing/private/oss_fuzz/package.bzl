@@ -86,7 +86,10 @@ def _oss_fuzz_package_impl(ctx):
             fi
             if [[ -n "{corpus_dir}" ]]; then
                 pushd "{corpus_dir}" >/dev/null
+                # `./*` leaves out the corpus files whose name starts with a dot.
+                shopt -s dotglob
                 zip --quiet -r "$STAGING_DIR/{base_name}_seed_corpus.zip" ./*
+                shopt -u dotglob
                 popd >/dev/null
             fi
             if [[ -n "{dictionary_path}" ]]; then

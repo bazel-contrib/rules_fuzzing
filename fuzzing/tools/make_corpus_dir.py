@@ -20,7 +20,6 @@ Copies and renames a set of corpus files into a given directory.
 from absl import app
 from absl import flags
 from sys import stderr
-import glob
 import os
 import shutil
 
@@ -40,8 +39,11 @@ def expand_corpus_to_file_list(corpus, file_list):
     if not os.path.exists(corpus):
         raise FileNotFoundError("file " + corpus + " doesn't exist")
     if os.path.isdir(corpus):
-        # The first element in glob("dir/**") is "dir/", which needs to be excluded
-        file_list.extend(glob.glob(os.path.join(corpus, "**"), recursive=True)[1:])
+        # glob() skips entries whose name starts with a dot and also reports the
+        # directories it descends into, which shutil.copy() cannot take.
+        for dir_path, _, file_names in os.walk(corpus):
+            file_list.extend(
+                os.path.join(dir_path, file_name) for file_name in file_names)
     else:
         file_list.append(corpus)
 
