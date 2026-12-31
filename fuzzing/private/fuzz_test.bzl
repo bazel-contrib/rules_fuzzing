@@ -363,6 +363,9 @@ def java_fuzz_test(
         sanitizer = select({
             Label("//fuzzing/private:is_oss_fuzz"): native_library_sanitizer,
             Label("//fuzzing/private:use_asan"): "asan",
+            # Clang folds the UBSan handlers into the ASan runtime whenever
+            # ASan is also enabled, so asan-ubsan needs the ASan setup.
+            Label("//fuzzing/private:use_asan_ubsan"): "asan",
             Label("//fuzzing/private:use_ubsan"): "ubsan",
             "//conditions:default": "none",
         }),
@@ -373,6 +376,7 @@ def java_fuzz_test(
         sanitizer_runtime = select({
             Label("//fuzzing/private:is_oss_fuzz"): _RUNTIME_BY_NAME[native_library_sanitizer],
             Label("//fuzzing/private:use_asan"): _ASAN_RUNTIME,
+            Label("//fuzzing/private:use_asan_ubsan"): _ASAN_RUNTIME,
             Label("//fuzzing/private:use_ubsan"): _UBSAN_RUNTIME,
             "//conditions:default": None,
         }),

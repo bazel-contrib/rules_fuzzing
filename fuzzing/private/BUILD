@@ -46,6 +46,14 @@ config_setting(
 )
 
 config_setting(
+    name = "use_asan_ubsan",
+    flag_values = {
+        "@rules_fuzzing//fuzzing:cc_engine_sanitizer": "asan-ubsan",
+    },
+    visibility = ["//visibility:public"],
+)
+
+config_setting(
     name = "use_ubsan",
     flag_values = {
         "@rules_fuzzing//fuzzing:cc_engine_sanitizer": "ubsan",
